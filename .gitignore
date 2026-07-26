@@ -1,5 +1,6 @@
 .superpowers/
 node_modules/
+.pnpm-store/
 dist/
 server-dist/
 /data/
@@ -21,3 +22,10 @@ output/
 .playwright-cli/
 *.tsbuildinfo
 docs/
+/tests/
+/src/test/
+*.test.ts
+*.test.tsx
+*.spec.ts
+vitest.config.*
+playwright.config.*
