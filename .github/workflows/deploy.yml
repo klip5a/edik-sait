@@ -83,7 +83,9 @@ jobs:
         run: |
           tar -C deploy -czf - compose.yaml Caddyfile deploy.sh |
             ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
-              'tar -xzf - -C /opt/voiko && chmod 700 /opt/voiko/deploy.sh'
+              'tar --no-same-owner -xzf - -C /opt/voiko &&
+               chown root:root /opt/voiko/compose.yaml /opt/voiko/Caddyfile /opt/voiko/deploy.sh &&
+               chmod 700 /opt/voiko/deploy.sh'
 
       - name: Authenticate server to container registry
         env:
