@@ -42,6 +42,12 @@ pnpm start
 
 После `pnpm build` команда `pnpm start` запускает production-сервер Hono на порту `PORT`, раздаёт собранный сайт и API. Админка доступна по `/admin`.
 
+## Автоматический деплой
+
+Push в ветку `main` запускает `.github/workflows/deploy.yml`: GitHub Actions проверяет TypeScript, собирает production Docker-образ и обновляет `https://voiko-x2.ru`. Сборка выполняется в GitHub, поэтому production-сервер только скачивает готовый образ и перезапускает контейнер.
+
+Production-конфигурация находится в `deploy/`. SQLite хранится на сервере в `/opt/voiko/data` и не заменяется при деплое.
+
 ## Проверка админки
 
 Самый простой сценарий:
