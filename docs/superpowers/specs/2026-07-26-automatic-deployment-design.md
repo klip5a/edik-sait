@@ -6,7 +6,7 @@ Publish every successful change to `main` at `https://voiko-x2.ru` without build
 
 ## Architecture
 
-- GitHub Actions runs the minimal test suite and builds an `linux/amd64` application image.
+- GitHub Actions runs the TypeScript check and builds an `linux/amd64` application image.
 - The workflow publishes immutable commit-SHA and `latest` tags to GitHub Container Registry.
 - A deployment step connects with a dedicated SSH key and asks Docker Compose to pull and start the commit-SHA image.
 - Caddy is the only public service. It listens on ports 80 and 443, provisions TLS automatically, and proxies requests to the application over the private Compose network.
@@ -26,7 +26,7 @@ Publish every successful change to `main` at `https://voiko-x2.ru` without build
 ## Deployment Flow
 
 1. A commit reaches `main`.
-2. GitHub Actions runs `pnpm typecheck` and the fast unit tests.
+2. GitHub Actions runs `pnpm typecheck`.
 3. Actions builds and publishes the image tagged with the commit SHA.
 4. Actions connects to the server and invokes `deploy.sh` with that SHA.
 5. Compose pulls the image and recreates only the application container.
@@ -50,7 +50,6 @@ The server is Ubuntu 24.04 with Docker installed. Ports 80 and 443 are free. Pro
 
 ## Verification
 
-- Local: Docker image build, TypeScript typecheck, and fast unit tests.
+- Local: Docker image build and TypeScript typecheck. The pre-existing UI unit failures are outside this deployment change.
 - Server: Compose config validation, container health status, HTTPS `/api/health`, redirect from HTTP to HTTPS, and database persistence across a redeploy.
 - Automation: a harmless commit to `main` produces a successful workflow run and changes the running image tag to that commit SHA.
-

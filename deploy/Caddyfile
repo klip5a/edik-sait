@@ -1,0 +1,9 @@
+www.voiko-x2.ru {
+	redir https://voiko-x2.ru{uri} permanent
+}
+
+voiko-x2.ru {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
