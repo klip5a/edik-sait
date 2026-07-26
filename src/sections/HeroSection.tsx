@@ -1,5 +1,5 @@
-import { SectionFrame } from '../components/slide/SectionFrame'
-import type { SlideMeta } from '../types/wedding'
+import { SectionFrame } from "../components/slide/SectionFrame";
+import type { SlideMeta } from "../types/wedding";
 
 export function HeroSection({ slide }: { slide: SlideMeta }) {
   return (
@@ -13,11 +13,16 @@ export function HeroSection({ slide }: { slide: SlideMeta }) {
         aria-label="Анастасия и Эдуард"
       >
         <span>Анастасия</span>
-        <span class="my-[0.32em] font-serif text-[0.3em] leading-none text-gold-deep" aria-hidden="true">♡</span>
+        <span
+          class="my-[0.32em] font-serif text-[0.3em] leading-none text-gold-deep"
+          aria-hidden="true"
+        >
+          ♡
+        </span>
         <span>Эдуард</span>
       </h1>
 
-      <p class="reveal-item mt-[clamp(1.6rem,4dvh,2.4rem)] max-w-[25ch] text-[clamp(1rem,2vw,1.25rem)] leading-[1.35] text-ink [text-wrap:balance]">
+      <p class="reveal-item mt-20 max-w-82 text-2xl leading-[1.35] text-ink [text-wrap:balance]">
         Приглашают вас
         <br />
         разделить самый счастливый день
@@ -29,5 +34,5 @@ export function HeroSection({ slide }: { slide: SlideMeta }) {
         15 августа 2026
       </p>
     </SectionFrame>
-  )
+  );
 }

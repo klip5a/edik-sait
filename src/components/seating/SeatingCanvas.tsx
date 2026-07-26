@@ -11,7 +11,6 @@ interface SeatingCanvasProps {
   guests: readonly SeatedGuest[]
   admin?: boolean
   selectedSeat?: { table: number; seat: number } | null
-  onSeatSelect?: (table: number, seat: number) => void
 }
 
 interface SeatLayout {
@@ -29,6 +28,9 @@ interface TableLayout {
 const WIDTH = 800
 const HEIGHT = 650
 const TABLE_RADIUS = 68
+const CHAIR_WIDTH = 44
+const CHAIR_HEIGHT = 30
+const SEATING_FRAME_PADDING = 22
 
 // Manual seating layout. Change x/y to move a table or chair.
 // rotation:
@@ -93,8 +95,47 @@ function chairPosition(tableIndex: number, seatIndex: number) {
   return TABLE_LAYOUTS[tableIndex].chairs[seatIndex]
 }
 
+function displaySeatNumber(tableNumber: number, seatNumber: number) {
+  return (tableNumber - 1) * 6 + seatNumber
+}
+
 function toRadians(degrees: number) {
   return degrees * Math.PI / 180
+}
+
+function chairBounds(chair: SeatLayout) {
+  const halfWidth = CHAIR_WIDTH / 2
+  const halfHeight = CHAIR_HEIGHT / 2
+  const angle = toRadians(chair.rotation)
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const corners = [
+    { x: -halfWidth, y: -halfHeight },
+    { x: halfWidth, y: -halfHeight },
+    { x: halfWidth, y: halfHeight },
+    { x: -halfWidth, y: halfHeight },
+  ].map((corner) => ({
+    x: chair.x + corner.x * cos - corner.y * sin,
+    y: chair.y + corner.x * sin + corner.y * cos,
+  }))
+
+  return {
+    minX: Math.min(...corners.map((corner) => corner.x)),
+    maxX: Math.max(...corners.map((corner) => corner.x)),
+    minY: Math.min(...corners.map((corner) => corner.y)),
+    maxY: Math.max(...corners.map((corner) => corner.y)),
+  }
+}
+
+function getSeatingFrameBounds() {
+  const allChairBounds = TABLE_LAYOUTS.flatMap((table) => table.chairs.map(chairBounds))
+
+  return {
+    x: Math.min(...allChairBounds.map((bounds) => bounds.minX)) - SEATING_FRAME_PADDING,
+    y: Math.min(...allChairBounds.map((bounds) => bounds.minY)) - SEATING_FRAME_PADDING,
+    width: Math.max(...allChairBounds.map((bounds) => bounds.maxX)) - Math.min(...allChairBounds.map((bounds) => bounds.minX)) + SEATING_FRAME_PADDING * 2,
+    height: Math.max(...allChairBounds.map((bounds) => bounds.maxY)) - Math.min(...allChairBounds.map((bounds) => bounds.minY)) + SEATING_FRAME_PADDING * 2,
+  }
 }
 
 function tableAtPoint(clientX: number, clientY: number, rect: DOMRect) {
@@ -110,7 +151,7 @@ function tableAtPoint(clientX: number, clientY: number, rect: DOMRect) {
   return null
 }
 
-export function SeatingCanvas({ guests, admin = false, selectedSeat, onSeatSelect }: SeatingCanvasProps) {
+export function SeatingCanvas({ guests, selectedSeat }: SeatingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const [hoveredTable, setHoveredTable] = useState<number | null>(null)
@@ -182,29 +223,18 @@ export function SeatingCanvas({ guests, admin = false, selectedSeat, onSeatSelec
         </button>
       ))}
 
-      {admin ? TABLES.flatMap((_, tableIndex) => Array.from({ length: 6 }, (_, seatIndex) => {
-        const chair = chairPosition(tableIndex, seatIndex)
-        const occupied = guests.some((guest) => guest.tableNumber === tableIndex + 1 && guest.seatNumber === seatIndex + 1)
-        return (
-          <button
-            type="button"
-            class={`absolute size-[7%] -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 transition-[transform,box-shadow] hover:scale-110 focus-visible:scale-110 focus-visible:outline-none ${occupied ? 'border-gold-deep bg-gold/35' : 'border-ink/25 bg-white/55'} ${selectedSeat?.table === tableIndex + 1 && selectedSeat.seat === seatIndex + 1 ? 'scale-110 shadow-[0_0_0_4px_rgb(156_108_38/0.35)]' : ''}`}
-            style={{ left: `${chair.x / WIDTH * 100}%`, top: `${chair.y / HEIGHT * 100}%` }}
-            aria-label={`Стол ${tableIndex + 1}, место ${seatIndex + 1}${occupied ? ', занято' : ', свободно'}`}
-            onClick={() => onSeatSelect?.(tableIndex + 1, seatIndex + 1)}
-            key={`${tableIndex}-${seatIndex}`}
-          />
-        )
-      })) : null}
-
       {canShowOverlay ? (
-        <div class="pointer-events-none absolute top-3 right-3 z-10 w-[min(15rem,52%)] rounded-2xl bg-white/95 p-3 text-left text-sm shadow-[0_12px_35px_rgb(67_58_51/0.18)] backdrop-blur-sm" role="status">
-          <strong class="block text-base text-gold-deep">Стол {shownTable}</strong>
-          <ul class="mt-1 mb-0 list-none p-0">
+        <div class="pointer-events-none absolute top-3 right-3 z-10 w-[min(19rem,58%)] rounded-2xl bg-white/95 p-4 text-left text-[1rem] shadow-[0_12px_35px_rgb(67_58_51/0.18)] backdrop-blur-sm" role="status">
+          <strong class="block text-[1.5rem] leading-tight text-gold-deep">Стол {shownTable}</strong>
+          <ul class="mt-2 mb-0 list-none p-0 leading-[1.6]">
             {shownGuests
               .slice()
               .sort((left, right) => (left.seatNumber ?? 99) - (right.seatNumber ?? 99))
-              .map((guest) => <li key={guest.id}>{guest.seatNumber}. {guest.name}</li>)}
+              .map((guest) => (
+                <li key={guest.id}>
+                  {guest.name} — место {guest.seatNumber == null ? 'не указано' : displaySeatNumber(shownTable!, guest.seatNumber)}
+                </li>
+              ))}
           </ul>
         </div>
       ) : null}
@@ -218,6 +248,8 @@ function drawRoom(
   highlightedTable: number | null,
   selectedSeat?: { table: number; seat: number } | null,
 ) {
+  const seatingFrame = getSeatingFrameBounds()
+
   ctx.clearRect(0, 0, WIDTH, HEIGHT)
   const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT)
   gradient.addColorStop(0, '#fbf8f1')
@@ -232,10 +264,10 @@ function drawRoom(
 
   ctx.fillStyle = '#d8c5a5'
   roundedRect(ctx, 160, 22, 480, 72, 14); ctx.fill()
-  ctx.fillStyle = '#5c4b3b'; ctx.font = '600 20px Georgia'; ctx.textAlign = 'center'; ctx.fillText('СЦЕНА', 400, 65)
+  ctx.fillStyle = '#5c4b3b'; ctx.font = '600 20px Georgia'; ctx.textAlign = 'center'; ctx.fillText('ПРЕЗИДИУМ', 400, 65)
 
   ctx.fillStyle = 'rgba(201,154,72,.10)'
-  roundedRect(ctx, 80, 120, 640, 455, 30); ctx.fill()
+  roundedRect(ctx, seatingFrame.x, seatingFrame.y, seatingFrame.width, seatingFrame.height, 30); ctx.fill()
   ctx.strokeStyle = 'rgba(156,108,38,.24)'; ctx.lineWidth = 2; ctx.stroke()
 
   TABLES.forEach((table, tableIndex) => {
@@ -244,7 +276,12 @@ function drawRoom(
       const occupied = guests.some((guest) => guest.tableNumber === tableIndex + 1 && guest.seatNumber === seatIndex + 1)
       ctx.save(); ctx.translate(chair.x, chair.y); ctx.rotate(toRadians(chair.rotation))
       ctx.fillStyle = occupied ? '#c99a48' : '#f8f3e9'; ctx.strokeStyle = occupied ? '#9c6c26' : '#9b8c7b'; ctx.lineWidth = 2
-      roundedRect(ctx, -22, -15, 44, 30, 7); ctx.fill(); ctx.stroke(); ctx.restore()
+      roundedRect(ctx, -CHAIR_WIDTH / 2, -CHAIR_HEIGHT / 2, CHAIR_WIDTH, CHAIR_HEIGHT, 7); ctx.fill(); ctx.stroke(); ctx.restore()
+      ctx.fillStyle = occupied ? '#fffdf8' : '#5c4b3b'
+      ctx.font = '600 14px system-ui'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(String(displaySeatNumber(tableIndex + 1, seatIndex + 1)), chair.x, chair.y)
       if (selectedSeat?.table === tableIndex + 1 && selectedSeat.seat === seatIndex + 1) {
         ctx.beginPath(); ctx.arc(chair.x, chair.y, 25, 0, Math.PI * 2); ctx.strokeStyle = '#9c6c26'; ctx.lineWidth = 4; ctx.stroke()
       }
@@ -252,7 +289,7 @@ function drawRoom(
     ctx.beginPath(); ctx.arc(table.x, table.y, 68, 0, Math.PI * 2)
     ctx.fillStyle = highlightedTable === tableIndex + 1 ? '#ead7ad' : '#fffdf8'; ctx.fill()
     ctx.strokeStyle = highlightedTable === tableIndex + 1 ? '#9c6c26' : '#b69b72'; ctx.lineWidth = highlightedTable === tableIndex + 1 ? 4 : 2; ctx.stroke()
-    ctx.fillStyle = '#6b5844'; ctx.font = '500 24px Georgia'; ctx.fillText(String(tableIndex + 1), table.x, table.y + 8)
+    ctx.fillStyle = '#6b5844'; ctx.font = '500 24px Georgia'; ctx.textBaseline = 'alphabetic'; ctx.fillText(String(tableIndex + 1), table.x, table.y + 8)
   })
 
 }

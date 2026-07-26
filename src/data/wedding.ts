@@ -21,10 +21,10 @@ export const wedding: WeddingDetails = {
     },
     {
       id: 'banquet',
-      title: 'Праздничный банкет',
+      title: 'Праздничный фуршет',
       venue: 'Ресторан «Гоголь 15»',
       address: 'Екатеринбург, ул. Гоголя, 15е',
-      startsAt: '2026-08-15T15:00:00+05:00',
+      startsAt: '2026-08-15T14:30:00+05:00',
       mapQuery: 'Ресторан Гоголь 15 Екатеринбург Гоголя 15е',
       coordinates: [60.61, 56.833],
     },
@@ -78,8 +78,8 @@ export const slides: readonly SlideMeta[] = [
   },
   {
     id: 'rsvp',
-    title: 'Подтверждение присутствия',
-    eyebrow: 'Пожелания и ответ',
+    title: 'Пожелания гостей',
+    eyebrow: 'Ответ и пожелания',
     description: 'Пожалуйста, ответьте до 10 августа 2026 года',
     background: '/images/backgrounds/wedding-light-v1.avif',
     backgroundFallback: '/images/backgrounds/wedding-light-v1.png',
