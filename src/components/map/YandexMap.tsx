@@ -127,7 +127,7 @@ export function YandexMap({ locations }: { locations: readonly WeddingLocation[]
         setReady(true)
       })
       .catch(() => {
-        if (!disposed) setError('Карта временно недоступна. Используйте кнопки маршрута ниже.')
+        if (!disposed) setError('Карта временно недоступна. Используйте кнопки маршрута рядом с картой.')
       })
 
     return () => {
