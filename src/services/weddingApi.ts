@@ -17,6 +17,26 @@ export interface AdminGuest {
   seatNumber: number | null
 }
 
+export interface GuestAnswersUpdate {
+  ceremony: string
+  photoSession: string
+  drinksAlcohol: string
+  alcohol: string[]
+  alcoholOther: string
+  comment: string
+}
+
+export interface RsvpResponse extends GuestAnswersUpdate {
+  id: number
+  guestId: number | null
+  name: string
+  attendance: string
+  guestCount: number
+  dietary: string
+  createdAt: string
+  updatedAt: string
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...options?.headers } })
   const result = await response.json().catch(() => ({}))
@@ -31,7 +51,10 @@ export const weddingApi = {
   login: (username: string, password: string) => request('/api/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   logout: () => request('/api/admin/logout', { method: 'POST' }),
   guests: () => request<{ guests: AdminGuest[] }>('/api/admin/guests'),
-  addGuest: (name: string) => request('/api/admin/guests', { method: 'POST', body: JSON.stringify({ name }) }),
+  responses: () => request<{ responses: RsvpResponse[] }>('/api/admin/responses'),
+  addGuest: (name: string) => request<{ ok: true; id: number }>('/api/admin/guests', { method: 'POST', body: JSON.stringify({ name }) }),
+  updateResponse: (id: number, answers: GuestAnswersUpdate) => request(`/api/admin/responses/${id}`, { method: 'PATCH', body: JSON.stringify(answers) }),
+  deleteResponse: (id: number) => request(`/api/admin/responses/${id}`, { method: 'DELETE' }),
   deleteGuest: (id: number) => request(`/api/admin/guests/${id}`, { method: 'DELETE' }),
   assignSeat: (table: number, seat: number, guestId: number) => request(`/api/admin/seats/${table}/${seat}`, { method: 'PUT', body: JSON.stringify({ guestId }) }),
   clearSeat: (table: number, seat: number) => request(`/api/admin/seats/${table}/${seat}`, { method: 'DELETE' }),
