@@ -7,7 +7,9 @@ import { createSession, destroySession, hasSession, requireAdmin, verifyPassword
 import { db, listGuests, listRsvpResponses, normalizeName, publicSeating, type GuestRow, type RsvpResponseRow } from './db.js'
 
 const app = new Hono()
-app.use('*', secureHeaders())
+app.use('*', secureHeaders({
+  referrerPolicy: 'strict-origin-when-cross-origin',
+}))
 
 const yesNo = z.enum(['yes', 'no', ''])
 const guestSchema = z.object({
