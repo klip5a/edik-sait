@@ -67,13 +67,19 @@ export function ScheduleIcon({ eventId, class: className = "size-9" }: ScheduleI
       );
 
     case "finale":
-    default:
       return (
         <svg {...sharedProps} class={className}>
           <path d="M24 7v8M24 33v8M7 24h8M33 24h8" />
           <path d="m12 12 5.5 5.5M30.5 30.5 36 36M36 12l-5.5 5.5M17.5 30.5 12 36" />
           <path d="m24 17 2.2 4.8L31 24l-4.8 2.2L24 31l-2.2-4.8L17 24l4.8-2.2L24 17Z" />
           <path d="M35.5 7.5v5M33 10h5M9.5 35.5v5M7 38h5" />
+        </svg>
+      );
+
+    default:
+      return (
+        <svg {...sharedProps} class={className}>
+          <path d="M24 8.5 28.2 19l11.3.8-8.7 7.2 2.7 11-9.5-6-9.5 6 2.7-11-8.7-7.2L19.8 19 24 8.5Z" />
         </svg>
       );
   }
