@@ -17,7 +17,7 @@ export const wedding: WeddingDetails = {
       address: 'Екатеринбург, ул. Хохрякова, 104',
       startsAt: '2026-08-15T11:00:00+05:00',
       mapQuery: 'Отделение ЗАГС Ленинского района Екатеринбург Хохрякова 104',
-      coordinates: [60.599, 56.827],
+      coordinates: [60.595256, 56.824424],
     },
     {
       id: 'banquet',
@@ -26,7 +26,7 @@ export const wedding: WeddingDetails = {
       address: 'Екатеринбург, ул. Гоголя, 15е',
       startsAt: '2026-08-15T14:30:00+05:00',
       mapQuery: 'Банкетный зал Биеннале Екатеринбург Гоголя 15е',
-      coordinates: [60.61, 56.833],
+      coordinates: [60.611102, 56.833496],
     },
   ],
 }
