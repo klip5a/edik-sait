@@ -1,3 +1,4 @@
+import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import { SeatingCanvas } from "../components/seating/SeatingCanvas";
 import { buttonClass } from "../components/slide/SectionFrame";
@@ -46,10 +47,6 @@ function isSeatOccupied(
     (guest) =>
       guest.id !== excludeGuestId && guest.tableNumber === table && guest.seatNumber === seat,
   );
-}
-
-function formatGuestTable(guest: Pick<AdminGuest, "tableNumber">) {
-  return guest.tableNumber ? `Стол ${guest.tableNumber}` : "Стол не выбран";
 }
 
 function hasGuestWishes(guest: RsvpResponse) {
@@ -250,9 +247,7 @@ function ScheduleEditor({
   }, [initialSchedule]);
 
   const updateItem = (id: string, update: Partial<Pick<ScheduleEvent, "time" | "title">>) => {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, ...update } : item)),
-    );
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, ...update } : item)));
     setMessage("");
   };
 
@@ -354,7 +349,9 @@ function ScheduleEditor({
                   class="grid size-12 place-items-center rounded-xl bg-[#8c3f35] text-xl font-semibold text-white shadow-[0_6px_14px_rgb(140_63_53/0.18)] transition-transform active:scale-[0.96]"
                   aria-label="Удалить пункт"
                   onClick={() => {
-                    setItems((current) => current.filter((currentItem) => currentItem.id !== item.id));
+                    setItems((current) =>
+                      current.filter((currentItem) => currentItem.id !== item.id),
+                    );
                     setMessage("");
                   }}
                 >
@@ -429,6 +426,7 @@ function GuestPanel({
   const [activeGuestTag, setActiveGuestTag] = useState("");
   const [activeGuestTable, setActiveGuestTable] = useState("1");
   const [activeGuestSeat, setActiveGuestSeat] = useState("1");
+  const [editorHost, setEditorHost] = useState<HTMLDivElement | null>(null);
   const active = guests.find((guest) => guest.id === selectedGuest);
   const visible = guests
     .filter((guest) => guest.tableNumber != null)
@@ -470,7 +468,7 @@ function GuestPanel({
 
       <div class="mt-2 grid grid-cols-2 gap-2">
         {[
-          { id: "tags" as const, label: "Теги", note: "Только в админке" },
+          { id: "tags" as const, label: "Теги", note: "" },
           { id: "guest" as const, label: "Добавить гостя", note: "" },
         ].map((tool) => (
           <button
@@ -484,7 +482,9 @@ function GuestPanel({
             key={tool.id}
           >
             <span class="min-w-0">
-              <strong class="text-[1.25rem] leading-tight font-semibold text-ink">{tool.label}</strong>
+              <strong class="text-[1.25rem] leading-tight font-semibold text-ink">
+                {tool.label}
+              </strong>
               {tool.note ? (
                 <span class="ml-2 text-sm whitespace-nowrap text-ink-soft">{tool.note}</span>
               ) : null}
@@ -534,51 +534,51 @@ function GuestPanel({
             }
           }}
         >
-        <label class={`grid min-w-0 gap-1 ${labelClass}`}>
-          Имя
-          <input
-            class={`${fieldClass} min-w-0`}
-            value={name}
-            maxLength={120}
-            required
-            onInput={(event) => setName(event.currentTarget.value)}
-            placeholder="Имя и фамилия гостя"
-          />
-        </label>
-        <label class={`grid gap-1 ${labelClass}`}>
-          Стол
-          <select
-            class={fieldClass}
-            value={newGuestTable}
-            onChange={(event) => setNewGuestTable(event.currentTarget.value)}
+          <label class={`grid min-w-0 gap-1 ${labelClass}`}>
+            Имя
+            <input
+              class={`${fieldClass} min-w-0`}
+              value={name}
+              maxLength={120}
+              required
+              onInput={(event) => setName(event.currentTarget.value)}
+              placeholder="Имя и фамилия гостя"
+            />
+          </label>
+          <label class={`grid gap-1 ${labelClass}`}>
+            Стол
+            <select
+              class={fieldClass}
+              value={newGuestTable}
+              onChange={(event) => setNewGuestTable(event.currentTarget.value)}
+            >
+              {[1, 2, 3, 4].map((table) => (
+                <option value={String(table)} key={table}>
+                  Стол {table}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label class={`grid gap-1 ${labelClass}`}>
+            Тег
+            <select
+              class={fieldClass}
+              value={newGuestTag}
+              onChange={(event) => setNewGuestTag(event.currentTarget.value)}
+            >
+              <option value="">Без тега</option>
+              {tags.map((tag) => (
+                <option value={String(tag.id)} key={tag.id}>
+                  {tag.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            class={`${buttonClass} min-h-12 px-4 py-2 text-base shadow-[0_10px_20px_rgb(156_108_38/0.18)] transition-transform active:scale-[0.96] sm:col-span-3`}
           >
-            {[1, 2, 3, 4].map((table) => (
-              <option value={String(table)} key={table}>
-                Стол {table}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label class={`grid gap-1 ${labelClass}`}>
-          Тег
-          <select
-            class={fieldClass}
-            value={newGuestTag}
-            onChange={(event) => setNewGuestTag(event.currentTarget.value)}
-          >
-            <option value="">Без тега</option>
-            {tags.map((tag) => (
-              <option value={String(tag.id)} key={tag.id}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          class={`${buttonClass} min-h-12 px-4 py-2 text-base shadow-[0_10px_20px_rgb(156_108_38/0.18)] transition-transform active:scale-[0.96] sm:col-span-3`}
-        >
-          Добавить гостя
-        </button>
+            Добавить гостя
+          </button>
         </form>
       ) : null}
       <div class="mt-2.5 max-h-[30rem] space-y-3 overflow-y-auto pr-1 scrollbar-gutter-stable">
@@ -588,213 +588,213 @@ function GuestPanel({
               Стол {group.table}
             </div>
             {group.guests.map((guest) => (
-              <button
-                type="button"
-                class={`w-full rounded-xl px-3 py-2.5 text-left shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-[transform,background-color,box-shadow] active:scale-[0.99] ${selectedGuest === guest.id ? "bg-gold-deep text-white shadow-[0_10px_24px_rgb(156_108_38/0.22)]" : "bg-white hover:bg-gold-pale/35 hover:shadow-[0_8px_16px_rgb(67_58_51/0.06)]"}`}
-                onClick={() => onSelect(selectedGuest === guest.id ? null : guest.id)}
-                key={guest.id}
-              >
-                <span class="flex items-start justify-between gap-3">
-                  <span class="min-w-0 flex-1">
-                    <strong
-                      class="block overflow-hidden text-[1.34rem] leading-[1.18] text-pretty"
-                      style={{
-                        display: "-webkit-box",
-                        WebkitLineClamp: "2",
-                        WebkitBoxOrient: "vertical",
-                      }}
-                    >
-                      {guest.name}
-                    </strong>
-                    {guest.tag ? (
-                      <span
-                        class="mt-1.5 inline-flex rounded-full px-2.5 py-1 text-sm leading-none font-semibold text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
-                        style={{ backgroundColor: guest.tag.color }}
+              <div class="space-y-1.5" key={guest.id}>
+                <button
+                  type="button"
+                  class={`w-full rounded-xl px-3 py-2.5 text-left shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-[transform,background-color,box-shadow] active:scale-[0.99] ${selectedGuest === guest.id ? "bg-gold-deep text-white shadow-[0_10px_24px_rgb(156_108_38/0.22)]" : "bg-white hover:bg-gold-pale/35 hover:shadow-[0_8px_16px_rgb(67_58_51/0.06)]"}`}
+                  aria-expanded={selectedGuest === guest.id}
+                  aria-controls={`guest-editor-${guest.id}`}
+                  onClick={() => onSelect(selectedGuest === guest.id ? null : guest.id)}
+                >
+                  <span class="flex items-start justify-between gap-3">
+                    <span class="min-w-0 flex-1">
+                      <strong
+                        class="block overflow-hidden text-[1.34rem] leading-[1.18] text-pretty"
+                        style={{
+                          display: "-webkit-box",
+                          WebkitLineClamp: "2",
+                          WebkitBoxOrient: "vertical",
+                        }}
                       >
-                        {guest.tag.name}
-                      </span>
-                    ) : null}
+                        {guest.name}
+                      </strong>
+                      {guest.tag ? (
+                        <span
+                          class="mt-1.5 inline-flex rounded-full px-2.5 py-1 text-sm leading-none font-semibold text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+                          style={{ backgroundColor: guest.tag.color }}
+                        >
+                          {guest.tag.name}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span class="shrink-0 rounded-full bg-paper/90 px-2 py-1 text-base font-semibold tabular-nums text-ink-soft">
+                      {guest.tableNumber && guest.seatNumber
+                        ? `${displaySeatNumber(guest.tableNumber, guest.seatNumber)} место`
+                        : "—"}
+                    </span>
                   </span>
-                  <span class="shrink-0 rounded-full bg-paper/90 px-2 py-1 text-base font-semibold tabular-nums text-ink-soft">
-                    {guest.tableNumber && guest.seatNumber
-                      ? `${displaySeatNumber(guest.tableNumber, guest.seatNumber)} место`
-                      : "—"}
-                  </span>
-                </span>
-              </button>
+                </button>
+                {selectedGuest === guest.id ? (
+                  <div
+                    id={`guest-editor-${guest.id}`}
+                    data-guest-id={guest.id}
+                    ref={setEditorHost}
+                  />
+                ) : null}
+              </div>
             ))}
           </section>
         ))}
       </div>
-      {active ? (
-        <div class="mt-2.5 rounded-2xl bg-paper p-3.5 text-base shadow-[inset_0_0_0_1px_rgb(67_58_51/0.05)]">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-start justify-between gap-3">
-                <strong class="min-w-0 flex-1 text-[1.78rem] leading-tight text-pretty">
-                  {active.name}
-                </strong>
-                <p class="m-0 shrink-0 text-right text-base tabular-nums text-ink-soft">
-                  {formatGuestTable(active)}
-                </p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="rounded-full bg-white px-3 py-1.5 text-base font-semibold uppercase tracking-[0.08em] text-ink-soft">
-                Выбран
-              </span>
+      {active && editorHost && editorHost.dataset.guestId === String(active.id)
+        ? createPortal(
+            <div class="relative mt-2.5 rounded-2xl bg-paper p-3.5 text-base shadow-[inset_0_0_0_1px_rgb(67_58_51/0.05)]">
               <button
                 type="button"
-                class="grid size-11 place-items-center rounded-full bg-white text-[1.2rem] font-semibold text-ink-soft shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
+                class="absolute top-3 right-3 z-[1] grid size-10 place-items-center rounded-full bg-white text-[1.1rem] font-semibold text-ink-soft shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
                 onClick={() => onSelect(null)}
                 aria-label="Скрыть панель редактирования"
               >
                 ×
               </button>
-            </div>
-          </div>
-          <form
-            class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (activeGuestName.trim().length < 2) return;
-              try {
-                await weddingApi.updateGuest(active.id, {
-                  name: activeGuestName.trim(),
-                  tagId: activeGuestTag ? Number(activeGuestTag) : null,
-                });
-                onStatus("Гость сохранён.");
-                await onChanged();
-              } catch (error) {
-                onStatus(error instanceof Error ? error.message : "Не удалось сохранить гостя.");
-              }
-            }}
-          >
-            <label class={`grid min-w-0 gap-1 ${labelClass}`}>
-              Имя
-              <input
-                class={`${fieldClass} min-w-0 w-full`}
-                value={activeGuestName}
-                maxLength={120}
-                required
-                onInput={(event) => setActiveGuestName(event.currentTarget.value)}
-              />
-            </label>
-            <label class={`grid gap-1 ${labelClass}`}>
-              Тег
-              <select
-                class={fieldClass}
-                value={activeGuestTag}
-                onChange={(event) => setActiveGuestTag(event.currentTarget.value)}
-              >
-                <option value="">Без тега</option>
-                {tags.map((tag) => (
-                  <option value={String(tag.id)} key={tag.id}>
-                    {tag.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="submit"
-              class={`${buttonClass} min-h-12 px-4 text-base transition-transform active:scale-[0.96]`}
-            >
-              Сохранить
-            </button>
-          </form>
-          <div class="mt-3 grid gap-2 sm:grid-cols-2">
-            <label class={`grid gap-1 ${labelClass}`}>
-              Стол
-              <select
-                class={fieldClass}
-                value={activeGuestTable}
-                onChange={(event) => {
-                  const table = Number(event.currentTarget.value);
-                  const seat = findFirstFreeSeat(guests, table, active.id) ?? 1;
-                  setActiveGuestTable(String(table));
-                  setActiveGuestSeat(String(seat));
+              <form
+                class="grid gap-2 pt-11 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end sm:pt-0 sm:pr-13"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (activeGuestName.trim().length < 2) return;
+                  try {
+                    await weddingApi.updateGuest(active.id, {
+                      name: activeGuestName.trim(),
+                      tagId: activeGuestTag ? Number(activeGuestTag) : null,
+                    });
+                    onStatus("Гость сохранён.");
+                    await onChanged();
+                  } catch (error) {
+                    onStatus(
+                      error instanceof Error ? error.message : "Не удалось сохранить гостя.",
+                    );
+                  }
                 }}
               >
-                {[1, 2, 3, 4].map((table) => (
-                  <option value={String(table)} key={table}>
-                    Стол {table}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label class={`grid gap-1 ${labelClass}`}>
-              Место
-              <select
-                class={fieldClass}
-                value={activeGuestSeat}
-                onChange={(event) => setActiveGuestSeat(event.currentTarget.value)}
-              >
-                {[1, 2, 3, 4, 5, 6].map((seat) => {
-                  const table = Number(activeGuestTable);
-                  const occupied = isSeatOccupied(guests, table, seat, active.id);
-                  return (
-                    <option value={String(seat)} disabled={occupied} key={seat}>
-                      Место {displaySeatNumber(table, seat)}
-                      {occupied ? " — занято" : ""}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-          </div>
-          <div class="mt-3 grid gap-2 sm:grid-cols-3">
-            <button
-              class="min-h-11 rounded-xl bg-white px-3 text-base font-semibold shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
-              onClick={async () => {
-                const table = Number(activeGuestTable);
-                const seat = Number(activeGuestSeat);
-                if (isSeatOccupied(guests, table, seat, active.id)) {
-                  onStatus(`Место ${displaySeatNumber(table, seat)} уже занято.`);
-                  return;
-                }
-                try {
-                  await weddingApi.assignSeat(table, seat, active.id);
-                  onStatus(
-                    `${active.name}: стол ${table}, место ${displaySeatNumber(table, seat)}.`,
-                  );
-                  onSelect(null);
-                  await onChanged();
-                } catch (error) {
-                  onStatus(error instanceof Error ? error.message : "Не удалось пересадить гостя.");
-                }
-              }}
-            >
-              Сохранить место
-            </button>
-            {active.tableNumber != null && active.seatNumber != null ? (
-              <button
-                class="min-h-11 rounded-xl bg-white px-3 text-base font-semibold shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
-                onClick={async () => {
-                  await weddingApi.clearSeat(active.tableNumber!, active.seatNumber!);
-                  onStatus(`${active.name} убран из рассадки.`);
-                  onSelect(null);
-                  await onChanged();
-                }}
-              >
-                Убрать со стола
-              </button>
-            ) : null}
-            <button
-              class="min-h-11 rounded-xl bg-[#8c3f35] px-3 text-base font-semibold text-white shadow-[0_10px_20px_rgb(140_63_53/0.22)] transition-transform active:scale-[0.96]"
-              onClick={async () => {
-                if (confirm(`Удалить ${active.name}?`)) {
-                  await weddingApi.deleteGuest(active.id);
-                  onSelect(null);
-                  onStatus(`${active.name} удалён.`);
-                  await onChanged();
-                }
-              }}
-            >
-              Удалить
-            </button>
-          </div>
-        </div>
-      ) : null}
+                <label class={`grid min-w-0 gap-1 ${labelClass}`}>
+                  Имя
+                  <input
+                    class={`${fieldClass} min-w-0 w-full`}
+                    value={activeGuestName}
+                    maxLength={120}
+                    required
+                    onInput={(event) => setActiveGuestName(event.currentTarget.value)}
+                  />
+                </label>
+                <label class={`grid gap-1 ${labelClass}`}>
+                  Тег
+                  <select
+                    class={fieldClass}
+                    value={activeGuestTag}
+                    onChange={(event) => setActiveGuestTag(event.currentTarget.value)}
+                  >
+                    <option value="">Без тега</option>
+                    {tags.map((tag) => (
+                      <option value={String(tag.id)} key={tag.id}>
+                        {tag.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  class={`${buttonClass} min-h-12 px-4 text-base transition-transform active:scale-[0.96]`}
+                >
+                  Сохранить
+                </button>
+              </form>
+              <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                <label class={`grid gap-1 ${labelClass}`}>
+                  Стол
+                  <select
+                    class={fieldClass}
+                    value={activeGuestTable}
+                    onChange={(event) => {
+                      const table = Number(event.currentTarget.value);
+                      const seat = findFirstFreeSeat(guests, table, active.id) ?? 1;
+                      setActiveGuestTable(String(table));
+                      setActiveGuestSeat(String(seat));
+                    }}
+                  >
+                    {[1, 2, 3, 4].map((table) => (
+                      <option value={String(table)} key={table}>
+                        Стол {table}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label class={`grid gap-1 ${labelClass}`}>
+                  Место
+                  <select
+                    class={fieldClass}
+                    value={activeGuestSeat}
+                    onChange={(event) => setActiveGuestSeat(event.currentTarget.value)}
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((seat) => {
+                      const table = Number(activeGuestTable);
+                      const occupied = isSeatOccupied(guests, table, seat, active.id);
+                      return (
+                        <option value={String(seat)} disabled={occupied} key={seat}>
+                          Место {displaySeatNumber(table, seat)}
+                          {occupied ? " — занято" : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              </div>
+              <div class="mt-3 grid gap-2 sm:grid-cols-3">
+                <button
+                  class="min-h-11 rounded-xl bg-white px-3 text-base font-semibold shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
+                  onClick={async () => {
+                    const table = Number(activeGuestTable);
+                    const seat = Number(activeGuestSeat);
+                    if (isSeatOccupied(guests, table, seat, active.id)) {
+                      onStatus(`Место ${displaySeatNumber(table, seat)} уже занято.`);
+                      return;
+                    }
+                    try {
+                      await weddingApi.assignSeat(table, seat, active.id);
+                      onStatus(
+                        `${active.name}: стол ${table}, место ${displaySeatNumber(table, seat)}.`,
+                      );
+                      onSelect(null);
+                      await onChanged();
+                    } catch (error) {
+                      onStatus(
+                        error instanceof Error ? error.message : "Не удалось пересадить гостя.",
+                      );
+                    }
+                  }}
+                >
+                  Сохранить место
+                </button>
+                {active.tableNumber != null && active.seatNumber != null ? (
+                  <button
+                    class="min-h-11 rounded-xl bg-white px-3 text-base font-semibold shadow-[0_1px_2px_rgb(67_58_51/0.05)] transition-transform active:scale-[0.96]"
+                    onClick={async () => {
+                      await weddingApi.clearSeat(active.tableNumber!, active.seatNumber!);
+                      onStatus(`${active.name} убран из рассадки.`);
+                      onSelect(null);
+                      await onChanged();
+                    }}
+                  >
+                    Убрать со стола
+                  </button>
+                ) : null}
+                <button
+                  class="min-h-11 rounded-xl bg-[#8c3f35] px-3 text-base font-semibold text-white shadow-[0_10px_20px_rgb(140_63_53/0.22)] transition-transform active:scale-[0.96]"
+                  onClick={async () => {
+                    if (confirm(`Удалить ${active.name}?`)) {
+                      await weddingApi.deleteGuest(active.id);
+                      onSelect(null);
+                      onStatus(`${active.name} удалён.`);
+                      await onChanged();
+                    }
+                  }}
+                >
+                  Удалить
+                </button>
+              </div>
+            </div>,
+            editorHost,
+          )
+        : null}
     </aside>
   );
 }
@@ -1213,11 +1213,7 @@ function WishEditor({
       </label>
 
       <div class="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          class={`${buttonClass} min-h-12 px-4 text-base`}
-          disabled={saving}
-        >
+        <button type="submit" class={`${buttonClass} min-h-12 px-4 text-base`} disabled={saving}>
           {saving ? "Сохраняем…" : "Сохранить ответы"}
         </button>
         <button
