@@ -1,16 +1,27 @@
+import { useEffect, useState } from "preact/hooks";
 import { headingClass, SectionFrame } from "../components/slide/SectionFrame";
 import { ScheduleIcon } from "../components/schedule/ScheduleIcon";
 import { schedule } from "../data/schedule";
+import { weddingApi } from "../services/weddingApi";
 import type { SlideMeta } from "../types/wedding";
 
 export function ScheduleSection({ slide }: { slide: SlideMeta }) {
+  const [events, setEvents] = useState(schedule);
+
+  useEffect(() => {
+    weddingApi
+      .schedule()
+      .then((result) => setEvents(result.schedule))
+      .catch(() => undefined);
+  }, []);
+
   return (
     <SectionFrame slide={slide} compact>
       <h2 id="slide-title-schedule" class={headingClass}>
         Наш день
       </h2>
       <ol class="reveal-item mx-auto mt-5 grid w-full max-w-[44rem] list-none gap-0 p-0 text-left">
-        {schedule.map((event) => (
+        {events.map((event) => (
           <li
             class="relative grid min-h-24 grid-cols-[3.5rem_6.5rem_1fr] items-center gap-4 not-last:after:absolute not-last:after:top-[calc(50%+1.75rem)] not-last:after:bottom-[calc(-50%+1.75rem)] not-last:after:left-[1.75rem] not-last:after:w-px not-last:after:bg-gold-deep/40 not-last:after:content-[''] sm:grid-cols-[3.75rem_7.25rem_1fr] sm:gap-5 sm:not-last:after:left-[1.875rem]"
             key={event.id}
