@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 export interface SeatedGuest {
   id: number
   name: string
+  tag?: { name: string; color: string } | null
   tableNumber: number | null
   seatNumber: number | null
 }
@@ -151,7 +152,7 @@ function tableAtPoint(clientX: number, clientY: number, rect: DOMRect) {
   return null
 }
 
-export function SeatingCanvas({ guests, selectedSeat }: SeatingCanvasProps) {
+export function SeatingCanvas({ guests, admin = false, selectedSeat }: SeatingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const [hoveredTable, setHoveredTable] = useState<number | null>(null)
@@ -231,8 +232,18 @@ export function SeatingCanvas({ guests, selectedSeat }: SeatingCanvasProps) {
               .slice()
               .sort((left, right) => (left.seatNumber ?? 99) - (right.seatNumber ?? 99))
               .map((guest) => (
-                <li key={guest.id}>
-                  {guest.name} — место {guest.seatNumber == null ? 'не указано' : displaySeatNumber(shownTable!, guest.seatNumber)}
+                <li class="flex flex-wrap items-center gap-x-1.5" key={guest.id}>
+                  <span>
+                    {guest.name} — место {guest.seatNumber == null ? 'не указано' : displaySeatNumber(shownTable!, guest.seatNumber)}
+                  </span>
+                  {admin && guest.tag ? (
+                    <span
+                      class="inline-flex rounded-full px-2 py-0.5 text-[0.78rem] leading-none font-semibold text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+                      style={{ backgroundColor: guest.tag.color }}
+                    >
+                      {guest.tag.name}
+                    </span>
+                  ) : null}
                 </li>
               ))}
           </ul>

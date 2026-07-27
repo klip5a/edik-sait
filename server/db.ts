@@ -16,8 +16,22 @@ export interface GuestRow {
   alcohol_other: string
   dietary: string
   comment: string
+  tag_id: number | null
   table_number: number | null
   seat_number: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminGuestRow extends GuestRow {
+  tag_name: string | null
+  tag_color: string | null
+}
+
+export interface GuestTagRow {
+  id: number
+  name: string
+  color: string
   created_at: string
   updated_at: string
 }
@@ -40,6 +54,22 @@ export interface RsvpResponseRow {
   updated_at: string
 }
 
+export interface ScheduleItem {
+  id: string
+  time: string
+  title: string
+  detail?: string
+  locationId?: 'ceremony' | 'banquet'
+}
+
+const defaultSchedule: readonly ScheduleItem[] = [
+  { id: 'ceremony', time: '11:00', title: 'Торжественная регистрация', detail: 'Отделение ЗАГС Ленинского района', locationId: 'ceremony' },
+  { id: 'reception', time: '14:30', title: 'Праздничный фуршет' },
+  { id: 'banquet', time: '15:00', title: 'Банкетный зал', locationId: 'banquet' },
+  { id: 'cake', time: '20:30', title: 'Свадебный торт' },
+  { id: 'finale', time: '23:00', title: 'Завершение вечера' },
+]
+
 const databasePath = process.env.DATABASE_PATH || './data/wedding.sqlite'
 mkdirSync(dirname(databasePath), { recursive: true })
 
@@ -48,6 +78,13 @@ db.pragma('journal_mode = WAL')
 db.pragma('foreign_keys = ON')
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS guest_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    color TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
   CREATE TABLE IF NOT EXISTS guests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -62,6 +99,7 @@ db.exec(`
     alcohol_other TEXT NOT NULL DEFAULT '',
     dietary TEXT NOT NULL DEFAULT '',
     comment TEXT NOT NULL DEFAULT '',
+    tag_id INTEGER REFERENCES guest_tags(id) ON DELETE SET NULL,
     table_number INTEGER CHECK (table_number BETWEEN 1 AND 4),
     seat_number INTEGER CHECK (seat_number BETWEEN 1 AND 6),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -94,7 +132,22 @@ db.exec(`
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+  CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
 `)
+
+const guestColumns = db.prepare('PRAGMA table_info(guests)').all() as Array<{ name: string }>
+if (!guestColumns.some((column) => column.name === 'tag_id')) {
+  db.exec('ALTER TABLE guests ADD COLUMN tag_id INTEGER REFERENCES guest_tags(id) ON DELETE SET NULL')
+}
+
+db.prepare('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)').run(
+  'schedule',
+  JSON.stringify(defaultSchedule),
+)
 
 db.exec(`
   INSERT OR IGNORE INTO rsvp_responses (
@@ -121,7 +174,12 @@ export function normalizeName(value: string) {
 }
 
 export function listGuests() {
-  return db.prepare('SELECT * FROM guests ORDER BY name COLLATE NOCASE').all() as GuestRow[]
+  return db.prepare(`
+    SELECT guests.*, guest_tags.name AS tag_name, guest_tags.color AS tag_color
+    FROM guests
+    LEFT JOIN guest_tags ON guest_tags.id = guests.tag_id
+    ORDER BY guests.name COLLATE NOCASE
+  `).all() as AdminGuestRow[]
 }
 
 export function listRsvpResponses() {
@@ -135,4 +193,30 @@ export function publicSeating() {
     WHERE table_number IS NOT NULL AND seat_number IS NOT NULL
     ORDER BY table_number, seat_number
   `).all())
+}
+
+export function listGuestTags() {
+  return db.prepare('SELECT * FROM guest_tags ORDER BY name COLLATE NOCASE').all() as GuestTagRow[]
+}
+
+export function getSchedule() {
+  const row = db.prepare('SELECT value FROM site_settings WHERE key = ?').get('schedule') as
+    | { value: string }
+    | undefined
+
+  if (!row) return [...defaultSchedule]
+
+  try {
+    return JSON.parse(row.value) as ScheduleItem[]
+  } catch {
+    return [...defaultSchedule]
+  }
+}
+
+export function saveSchedule(schedule: readonly ScheduleItem[]) {
+  db.prepare(`
+    INSERT INTO site_settings (key, value, updated_at)
+    VALUES ('schedule', ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
+  `).run(JSON.stringify(schedule))
 }
