@@ -214,31 +214,6 @@ export function publicSeating() {
   }))
 }
 
-export function listGuestTags() {
-  return db.prepare('SELECT * FROM guest_tags ORDER BY name COLLATE NOCASE').all() as GuestTagRow[]
-}
-
-export function getSchedule() {
-  const row = db.prepare('SELECT value FROM site_settings WHERE key = ?').get('schedule') as
-    | { value: string }
-    | undefined
-
-  if (!row) return [...defaultSchedule]
-
-  try {
-    return JSON.parse(row.value) as ScheduleItem[]
-  } catch {
-    return [...defaultSchedule]
-  }
-}
-
-export function saveSchedule(schedule: readonly ScheduleItem[]) {
-  db.prepare(`
-    INSERT INTO site_settings (key, value, updated_at)
-    VALUES ('schedule', ?, CURRENT_TIMESTAMP)
-    ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
-  `).run(JSON.stringify(schedule))
-}
 
 export function listGuestTags() {
   return db.prepare('SELECT * FROM guest_tags ORDER BY name COLLATE NOCASE').all() as GuestTagRow[]
