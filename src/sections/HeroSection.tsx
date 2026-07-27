@@ -5,7 +5,8 @@ export function HeroSection({ slide }: { slide: SlideMeta }) {
   return (
     <SectionFrame
       slide={slide}
-      className="[&_.wedding-section__content]:max-w-[34rem] [&_.wedding-section__veil]:bg-[radial-gradient(circle_at_50%_45%,rgb(255_255_255/0.36),transparent_62%)]"
+      overlay="radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.36), transparent 62%)"
+      className="[&_.wedding-section__content]:max-w-[34rem]"
     >
       <h1
         id="slide-title-hero"

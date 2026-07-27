@@ -78,6 +78,7 @@ export function RsvpSection({ slide }: { slide: SlideMeta }) {
   const [draft, setDraft] = useState<RsvpDraft>(() => readDraft());
   const [drinksAlcohol, setDrinksAlcohol] = useState(draft.drinksAlcohol);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
 
   const syncDraft = (form: HTMLFormElement, guestId = draft.guestId) => {
     const nextDraft = draftFromForm(form, guestId);
@@ -106,12 +107,15 @@ export function RsvpSection({ slide }: { slide: SlideMeta }) {
     };
 
     setSubmitting(true);
+    setSubmitStatus("idle");
     try {
       const result = await submitRsvp(payload);
       const guestId = result.guestId ?? draft.guestId;
       syncDraft(form, guestId);
+      setSubmitStatus("success");
     } catch {
       // Черновик уже сохраняется в localStorage на каждом изменении формы.
+      setSubmitStatus("error");
     } finally {
       setSubmitting(false);
     }
@@ -134,8 +138,14 @@ export function RsvpSection({ slide }: { slide: SlideMeta }) {
       <form
         class="reveal-item swiper-no-swiping mt-3 grid w-[calc(100vw-(var(--page-gutter)*2))] max-w-[56rem] grid-cols-1 gap-x-5 gap-y-3 rounded-[1.75rem] bg-white/90 px-5 py-5 text-left shadow-soft md:w-full md:grid-cols-2 md:px-6 md:py-6 [&_.form-field]:m-0 [&_.form-field]:grid [&_.form-field]:min-w-0 [&_.form-field]:content-start [&_.form-field]:gap-2 [&_.form-field]:border-0 [&_.form-field]:p-0 [&_.form-field>label]:font-bold [&_.form-field>legend]:font-bold [&_.form-field--wide]:md:col-span-2 [&_.choice-row]:flex [&_.choice-row]:flex-wrap [&_.choice-row]:gap-x-4 [&_.choice-row]:gap-y-1.5 [&_.choice-row_label]:inline-flex [&_.choice-row_label]:min-h-11 [&_.choice-row_label]:cursor-pointer [&_.choice-row_label]:items-center [&_.choice-row_label]:gap-2 [&_.choice-row_label]:font-normal [&_.checkbox-grid]:grid [&_.checkbox-grid]:grid-cols-2 [&_.checkbox-grid]:gap-x-3 [&_.checkbox-grid]:gap-y-2 [&_.checkbox-grid_label]:inline-flex [&_.checkbox-grid_label]:min-h-11 [&_.checkbox-grid_label]:cursor-pointer [&_.checkbox-grid_label]:items-center [&_.checkbox-grid_label]:gap-2 [&_.checkbox-grid_label]:font-normal [&_input[type=radio]]:size-5 [&_input[type=radio]]:accent-gold-deep [&_input[type=checkbox]]:size-5 [&_input[type=checkbox]]:accent-gold-deep [&_input:not([type=radio]):not([type=checkbox])]:min-h-11 [&_input:not([type=radio]):not([type=checkbox])]:w-full [&_input:not([type=radio]):not([type=checkbox])]:rounded-lg [&_input:not([type=radio]):not([type=checkbox])]:border [&_input:not([type=radio]):not([type=checkbox])]:border-ink/30 [&_input:not([type=radio]):not([type=checkbox])]:bg-white/85 [&_input:not([type=radio]):not([type=checkbox])]:px-3 [&_input:not([type=radio]):not([type=checkbox])]:py-2 [&_textarea]:w-full [&_textarea]:resize-y [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-ink/30 [&_textarea]:bg-white/85 [&_textarea]:px-3 [&_textarea]:py-2"
         onSubmit={handleSubmit}
-        onInput={(event) => syncDraft(event.currentTarget as HTMLFormElement)}
-        onChange={(event) => syncDraft(event.currentTarget as HTMLFormElement)}
+        onInput={(event) => {
+          syncDraft(event.currentTarget as HTMLFormElement);
+          setSubmitStatus("idle");
+        }}
+        onChange={(event) => {
+          syncDraft(event.currentTarget as HTMLFormElement);
+          setSubmitStatus("idle");
+        }}
       >
         <div class="form-field form-field--wide">
           <label for="rsvp-name">Ваши имя и фамилия *</label>
@@ -271,8 +281,27 @@ export function RsvpSection({ slide }: { slide: SlideMeta }) {
             aria-hidden="true"
           />
           <button type="submit" class={buttonClass} disabled={submitting}>
-            {submitting ? "Отправляем…" : "Подтвердить"}
+            {submitting
+              ? "Отправляем…"
+              : submitStatus === "success"
+                ? "Отправлено ✓"
+                : "Подтвердить"}
           </button>
+          {submitStatus !== "idle" ? (
+            <p
+              class={`m-0 rounded-xl px-4 py-3 text-center text-base font-semibold ${
+                submitStatus === "success"
+                  ? "bg-[#edf3e8] text-[#4d6641]"
+                  : "bg-[#f8e8e3] text-[#8c3f35]"
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {submitStatus === "success"
+                ? "Готово! Ваши пожелания отправлены."
+                : "Не удалось отправить пожелания. Попробуйте ещё раз."}
+            </p>
+          ) : null}
         </div>
       </form>
     </SectionFrame>

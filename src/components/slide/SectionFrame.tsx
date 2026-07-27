@@ -6,6 +6,7 @@ interface SectionFrameProps {
   children: ComponentChildren;
   className?: string;
   compact?: boolean;
+  overlay?: string;
 }
 
 export function SectionFrame({
@@ -13,28 +14,27 @@ export function SectionFrame({
   children,
   className = "",
   compact = false,
+  overlay,
 }: SectionFrameProps) {
   const headingId = `slide-title-${slide.id}`;
+  const background = slide.background
+    ? slide.backgroundFallback
+      ? `image-set(url(${slide.background}) type("image/avif"), url(${slide.backgroundFallback}) type("image/png"))`
+      : `url(${slide.background})`
+    : "";
+  const defaultOverlay =
+    slide.tone === "dark"
+      ? "linear-gradient(rgb(16 13 8 / 0.22), rgb(16 13 8 / 0.52))"
+      : "radial-gradient(circle at 50% 38%, rgb(255 255 255 / 0.91), rgb(247 242 234 / 0.56) 44%, rgb(247 242 234 / 0.18) 74%, transparent 100%), linear-gradient(rgb(247 242 234 / 0.34), rgb(247 242 234 / 0.5))";
+  const backgroundLayers = [overlay ?? defaultOverlay, background].filter(Boolean).join(", ");
 
   return (
     <section
       class={`relative grid h-dvh min-h-dvh place-items-center overflow-x-clip overflow-y-auto overscroll-contain bg-ivory bg-[image:var(--slide-background)] bg-cover bg-center bg-no-repeat px-[var(--page-gutter)] pt-[max(4.5rem,calc(env(safe-area-inset-top)+2.5rem))] pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] text-center text-ink [scrollbar-gutter:stable] data-[tone=dark]:bg-night data-[tone=dark]:text-paper [&_.reveal-item]:translate-y-2.5 [&_.reveal-item]:opacity-0 [&_.reveal-item]:transition-[opacity,transform] [&_.reveal-item]:duration-700 [&_.reveal-item]:ease-wedding [.swiper-slide-active_&_.reveal-item]:translate-y-0 [.swiper-slide-active_&_.reveal-item]:opacity-100 motion-reduce:[&_.reveal-item]:translate-y-0 motion-reduce:[&_.reveal-item]:opacity-100 ${compact ? "py-[max(4rem,calc(env(safe-area-inset-top)+2rem))]" : ""} ${className}`}
       aria-labelledby={headingId}
       data-tone={slide.tone}
-      style={
-        slide.background
-          ? ({
-              "--slide-background": slide.backgroundFallback
-                ? `image-set(url(${slide.background}) type("image/avif"), url(${slide.backgroundFallback}) type("image/png"))`
-                : `url(${slide.background})`,
-            } as JSX.CSSProperties)
-          : undefined
-      }
+      style={{ "--slide-background": backgroundLayers } as JSX.CSSProperties}
     >
-      <div
-        class={`wedding-section__veil pointer-events-none absolute inset-0 ${slide.tone === "dark" ? "bg-[linear-gradient(rgb(16_13_8/0.22),rgb(16_13_8/0.52))]" : "bg-[radial-gradient(circle_at_50%_38%,rgb(255_255_255/0.91),rgb(247_242_234/0.56)_44%,rgb(247_242_234/0.18)_74%,transparent_100%),linear-gradient(rgb(247_242_234/0.34),rgb(247_242_234/0.5))]"}`}
-        aria-hidden="true"
-      />
       <div class="wedding-section__content relative z-1 flex w-full max-w-[68rem] flex-col items-center text-pretty">
         {children}
       </div>
