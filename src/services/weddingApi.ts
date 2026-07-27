@@ -54,7 +54,16 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const weddingApi = {
-  seating: () => request<{ ok: true; guests: Array<{ id: number; name: string; tableNumber: number; seatNumber: number }> }>('/api/seating'),
+  seating: () => request<{
+    ok: true
+    guests: Array<{
+      id: number
+      name: string
+      tag: { name: string; color: string } | null
+      tableNumber: number
+      seatNumber: number
+    }>
+  }>('/api/seating'),
   schedule: () => request<{ ok: true; schedule: ScheduleEvent[] }>('/api/schedule'),
   rsvp: (payload: RsvpPayload) => request<{ ok: true }>('/api/rsvp', { method: 'POST', body: JSON.stringify(payload) }),
   session: () => request<{ authenticated: boolean }>('/api/admin/session'),

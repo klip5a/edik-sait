@@ -187,12 +187,57 @@ export function listRsvpResponses() {
 }
 
 export function publicSeating() {
-  return (db.prepare(`
-    SELECT id, public_name AS name, table_number AS tableNumber, seat_number AS seatNumber
+  const rows = db.prepare(`
+    SELECT
+      guests.id,
+      guests.public_name AS name,
+      guests.table_number AS tableNumber,
+      guests.seat_number AS seatNumber,
+      guest_tags.name AS tagName,
+      guest_tags.color AS tagColor
     FROM guests
+    LEFT JOIN guest_tags ON guest_tags.id = guests.tag_id
     WHERE table_number IS NOT NULL AND seat_number IS NOT NULL
     ORDER BY table_number, seat_number
-  `).all())
+  `).all() as Array<{
+    id: number
+    name: string
+    tableNumber: number
+    seatNumber: number
+    tagName: string | null
+    tagColor: string | null
+  }>
+
+  return rows.map(({ tagName, tagColor, ...guest }) => ({
+    ...guest,
+    tag: tagName && tagColor ? { name: tagName, color: tagColor } : null,
+  }))
+}
+
+export function listGuestTags() {
+  return db.prepare('SELECT * FROM guest_tags ORDER BY name COLLATE NOCASE').all() as GuestTagRow[]
+}
+
+export function getSchedule() {
+  const row = db.prepare('SELECT value FROM site_settings WHERE key = ?').get('schedule') as
+    | { value: string }
+    | undefined
+
+  if (!row) return [...defaultSchedule]
+
+  try {
+    return JSON.parse(row.value) as ScheduleItem[]
+  } catch {
+    return [...defaultSchedule]
+  }
+}
+
+export function saveSchedule(schedule: readonly ScheduleItem[]) {
+  db.prepare(`
+    INSERT INTO site_settings (key, value, updated_at)
+    VALUES ('schedule', ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP
+  `).run(JSON.stringify(schedule))
 }
 
 export function listGuestTags() {

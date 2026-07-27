@@ -28,10 +28,11 @@ interface TableLayout {
 
 const WIDTH = 800
 const HEIGHT = 650
-const TABLE_RADIUS = 68
-const CHAIR_WIDTH = 44
-const CHAIR_HEIGHT = 30
-const SEATING_FRAME_PADDING = 22
+const TABLE_RADIUS = 71
+const CHAIR_WIDTH = 50
+const CHAIR_HEIGHT = 34
+const SEATING_FRAME_INSET = 24
+const SEATING_FRAME_TOP = 110
 
 // Manual seating layout. Change x/y to move a table or chair.
 // rotation:
@@ -42,50 +43,50 @@ const SEATING_FRAME_PADDING = 22
 const TABLE_LAYOUTS: readonly TableLayout[] = [
   {
     x: 220,
-    y: 235,
+    y: 260,
     chairs: [
-      { x: 190, y: 150, rotation: -20 }, // table 1, chair 1
-      { x: 139, y: 185, rotation: 120 }, // table 1, chair 2
-      { x: 130, y: 250, rotation: 80 }, // table 1, chair 3
-      { x: 160, y: 310, rotation: 40 }, // table 1, chair 4
-      { x: 220, y: 325, rotation: 0 }, // table 1, chair 5
-      { x: 280, y: 310, rotation: -40 }, // table 1, chair 6
+      { x: 190, y: 172, rotation: -20 }, // table 1, chair 1
+      { x: 135, y: 210, rotation: 120 }, // table 1, chair 2
+      { x: 126, y: 276, rotation: 80 }, // table 1, chair 3
+      { x: 157, y: 338, rotation: 40 }, // table 1, chair 4
+      { x: 220, y: 354, rotation: 0 }, // table 1, chair 5
+      { x: 283, y: 338, rotation: -40 }, // table 1, chair 6
     ],
   },
   {
     x: 580,
-    y: 235,
+    y: 260,
     chairs: [
-      { x: 620, y: 155, rotation: 25 }, // table 2, chair 1
-      { x: 665, y: 200, rotation: 70 }, // table 2, chair 2
-      { x: 670, y: 260, rotation: 110 }, // table 2, chair 3
-      { x: 640, y: 310, rotation: 140 }, // table 2, chair 4
-      { x: 580, y: 330, rotation: 0 }, // table 2, chair 5
-      { x: 520, y: 310, rotation: 40 }, // table 2, chair 6
+      { x: 622, y: 177, rotation: 25 }, // table 2, chair 1
+      { x: 669, y: 224, rotation: 70 }, // table 2, chair 2
+      { x: 674, y: 286, rotation: 110 }, // table 2, chair 3
+      { x: 643, y: 338, rotation: 140 }, // table 2, chair 4
+      { x: 580, y: 359, rotation: 0 }, // table 2, chair 5
+      { x: 517, y: 338, rotation: 40 }, // table 2, chair 6
     ],
   },
   {
     x: 220,
-    y: 470,
+    y: 485,
     chairs: [
-      { x: 155, y: 400, rotation: 135 }, // table 3, chair 1
-      { x: 130, y: 455, rotation: 99 }, // table 3, chair 2
-      { x: 135, y: 510, rotation: 60 }, // table 3, chair 3
-      { x: 180, y: 550, rotation: 27 }, // table 3, chair 4
-      { x: 240, y: 555, rotation: -15 }, // table 3, chair 5
-      { x: 295, y: 529, rotation: -50 }, // table 3, chair 6
+      { x: 152, y: 412, rotation: 135 }, // table 3, chair 1
+      { x: 126, y: 470, rotation: 99 }, // table 3, chair 2
+      { x: 131, y: 528, rotation: 60 }, // table 3, chair 3
+      { x: 178, y: 569, rotation: 27 }, // table 3, chair 4
+      { x: 241, y: 574, rotation: -15 }, // table 3, chair 5
+      { x: 299, y: 547, rotation: -50 }, // table 3, chair 6
     ],
   },
   {
     x: 580,
-    y: 470,
+    y: 485,
     chairs: [
-      { x: 650, y: 410, rotation: 45 }, // table 4, chair 1
-      { x: 675, y: 470, rotation: 90 }, // table 4, chair 2
-      { x: 660, y: 526, rotation: 130 }, // table 4, chair 3
-      { x: 604, y: 560, rotation: 165 }, // table 4, chair 4
-      { x: 540, y: 555, rotation: 30 }, // table 4, chair 5
-      { x: 495, y: 510, rotation: 70 }, // table 4, chair 6
+      { x: 653, y: 422, rotation: 45 }, // table 4, chair 1
+      { x: 679, y: 485, rotation: 90 }, // table 4, chair 2
+      { x: 663, y: 544, rotation: 130 }, // table 4, chair 3
+      { x: 605, y: 579, rotation: 165 }, // table 4, chair 4
+      { x: 539, y: 574, rotation: 30 }, // table 4, chair 5
+      { x: 491, y: 528, rotation: 70 }, // table 4, chair 6
     ],
   },
 ] as const
@@ -104,38 +105,12 @@ function toRadians(degrees: number) {
   return degrees * Math.PI / 180
 }
 
-function chairBounds(chair: SeatLayout) {
-  const halfWidth = CHAIR_WIDTH / 2
-  const halfHeight = CHAIR_HEIGHT / 2
-  const angle = toRadians(chair.rotation)
-  const cos = Math.cos(angle)
-  const sin = Math.sin(angle)
-  const corners = [
-    { x: -halfWidth, y: -halfHeight },
-    { x: halfWidth, y: -halfHeight },
-    { x: halfWidth, y: halfHeight },
-    { x: -halfWidth, y: halfHeight },
-  ].map((corner) => ({
-    x: chair.x + corner.x * cos - corner.y * sin,
-    y: chair.y + corner.x * sin + corner.y * cos,
-  }))
-
-  return {
-    minX: Math.min(...corners.map((corner) => corner.x)),
-    maxX: Math.max(...corners.map((corner) => corner.x)),
-    minY: Math.min(...corners.map((corner) => corner.y)),
-    maxY: Math.max(...corners.map((corner) => corner.y)),
-  }
-}
-
 function getSeatingFrameBounds() {
-  const allChairBounds = TABLE_LAYOUTS.flatMap((table) => table.chairs.map(chairBounds))
-
   return {
-    x: Math.min(...allChairBounds.map((bounds) => bounds.minX)) - SEATING_FRAME_PADDING,
-    y: Math.min(...allChairBounds.map((bounds) => bounds.minY)) - SEATING_FRAME_PADDING,
-    width: Math.max(...allChairBounds.map((bounds) => bounds.maxX)) - Math.min(...allChairBounds.map((bounds) => bounds.minX)) + SEATING_FRAME_PADDING * 2,
-    height: Math.max(...allChairBounds.map((bounds) => bounds.maxY)) - Math.min(...allChairBounds.map((bounds) => bounds.minY)) + SEATING_FRAME_PADDING * 2,
+    x: SEATING_FRAME_INSET,
+    y: SEATING_FRAME_TOP,
+    width: WIDTH - SEATING_FRAME_INSET * 2,
+    height: HEIGHT - SEATING_FRAME_TOP - SEATING_FRAME_INSET,
   }
 }
 
@@ -152,7 +127,7 @@ function tableAtPoint(clientX: number, clientY: number, rect: DOMRect) {
   return null
 }
 
-export function SeatingCanvas({ guests, admin = false, selectedSeat }: SeatingCanvasProps) {
+export function SeatingCanvas({ guests, selectedSeat }: SeatingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const [hoveredTable, setHoveredTable] = useState<number | null>(null)
@@ -185,6 +160,7 @@ export function SeatingCanvas({ guests, admin = false, selectedSeat }: SeatingCa
   const canShowOverlay = Boolean(shownTable && shownGuests.length)
 
   const handlePointerMove = (event: MouseEvent | PointerEvent) => {
+    if ((event.target as HTMLElement).closest('[data-seating-overlay]')) return
     const rect = hostRef.current?.getBoundingClientRect()
     if (!rect) return
     setHoveredTable(tableAtPoint(event.clientX, event.clientY, rect))
@@ -225,25 +201,52 @@ export function SeatingCanvas({ guests, admin = false, selectedSeat }: SeatingCa
       ))}
 
       {canShowOverlay ? (
-        <div class="pointer-events-none absolute top-3 right-3 z-10 w-[min(19rem,58%)] rounded-2xl bg-white/95 p-4 text-left text-[1rem] shadow-[0_12px_35px_rgb(67_58_51/0.18)] backdrop-blur-sm" role="status">
-          <strong class="block text-[1.5rem] leading-tight text-gold-deep">Стол {shownTable}</strong>
+        <div
+          class="absolute top-3 right-3 left-3 z-10 max-h-[calc(100%-1.5rem)] touch-pan-y overflow-y-auto overscroll-contain rounded-2xl bg-white/95 p-3 text-left text-[1rem] shadow-[0_12px_35px_rgb(67_58_51/0.18)] backdrop-blur-sm [scrollbar-gutter:stable] sm:left-auto sm:w-[min(19rem,58%)] sm:p-4"
+          data-seating-overlay
+          role="region"
+          aria-label={`Гости за столом ${shownTable}`}
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <div class="sticky top-0 flex items-center justify-between gap-3 bg-white/95 pb-1 backdrop-blur-sm">
+            <strong class="block text-[1.5rem] leading-tight text-gold-deep">
+              Стол {shownTable}
+            </strong>
+            <button
+              type="button"
+              class="grid size-11 shrink-0 place-items-center rounded-full bg-paper text-xl font-semibold text-ink-soft shadow-[0_1px_2px_rgb(67_58_51/0.08)] transition-transform active:scale-[0.96]"
+              aria-label="Закрыть информацию о столе"
+              onClick={() => {
+                setHoveredTable(null)
+                setActiveTable(null)
+              }}
+            >
+              ×
+            </button>
+          </div>
           <ul class="mt-2 mb-0 list-none p-0 leading-[1.6]">
             {shownGuests
               .slice()
               .sort((left, right) => (left.seatNumber ?? 99) - (right.seatNumber ?? 99))
               .map((guest) => (
-                <li class="flex flex-wrap items-center gap-x-1.5" key={guest.id}>
-                  <span>
-                    {guest.name} — место {guest.seatNumber == null ? 'не указано' : displaySeatNumber(shownTable!, guest.seatNumber)}
+                <li class="flex min-w-0 items-center gap-2" key={guest.id}>
+                  <span class="min-w-0 flex-1 truncate" title={guest.name}>
+                    {guest.name}
                   </span>
-                  {admin && guest.tag ? (
+                  {guest.tag ? (
                     <span
-                      class="inline-flex rounded-full px-2 py-0.5 text-[0.78rem] leading-none font-semibold text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+                      class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-[0.78rem] leading-none font-semibold whitespace-nowrap text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
                       style={{ backgroundColor: guest.tag.color }}
                     >
                       {guest.tag.name}
                     </span>
                   ) : null}
+                  <span class="ml-auto shrink-0 whitespace-nowrap tabular-nums text-ink-soft">
+                    {guest.seatNumber == null
+                      ? 'место не указано'
+                      : `${displaySeatNumber(shownTable!, guest.seatNumber)} место`}
+                  </span>
                 </li>
               ))}
           </ul>
@@ -297,7 +300,7 @@ function drawRoom(
         ctx.beginPath(); ctx.arc(chair.x, chair.y, 25, 0, Math.PI * 2); ctx.strokeStyle = '#9c6c26'; ctx.lineWidth = 4; ctx.stroke()
       }
     }
-    ctx.beginPath(); ctx.arc(table.x, table.y, 68, 0, Math.PI * 2)
+    ctx.beginPath(); ctx.arc(table.x, table.y, TABLE_RADIUS, 0, Math.PI * 2)
     ctx.fillStyle = highlightedTable === tableIndex + 1 ? '#ead7ad' : '#fffdf8'; ctx.fill()
     ctx.strokeStyle = highlightedTable === tableIndex + 1 ? '#9c6c26' : '#b69b72'; ctx.lineWidth = highlightedTable === tableIndex + 1 ? 4 : 2; ctx.stroke()
     ctx.fillStyle = '#6b5844'; ctx.font = '500 24px Georgia'; ctx.textBaseline = 'alphabetic'; ctx.fillText(String(tableIndex + 1), table.x, table.y + 8)
