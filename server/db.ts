@@ -187,12 +187,31 @@ export function listRsvpResponses() {
 }
 
 export function publicSeating() {
-  return (db.prepare(`
-    SELECT id, public_name AS name, table_number AS tableNumber, seat_number AS seatNumber
+  const rows = db.prepare(`
+    SELECT
+      guests.id,
+      guests.public_name AS name,
+      guests.table_number AS tableNumber,
+      guests.seat_number AS seatNumber,
+      guest_tags.name AS tagName,
+      guest_tags.color AS tagColor
     FROM guests
+    LEFT JOIN guest_tags ON guest_tags.id = guests.tag_id
     WHERE table_number IS NOT NULL AND seat_number IS NOT NULL
     ORDER BY table_number, seat_number
-  `).all())
+  `).all() as Array<{
+    id: number
+    name: string
+    tableNumber: number
+    seatNumber: number
+    tagName: string | null
+    tagColor: string | null
+  }>
+
+  return rows.map(({ tagName, tagColor, ...guest }) => ({
+    ...guest,
+    tag: tagName && tagColor ? { name: tagName, color: tagColor } : null,
+  }))
 }
 
 export function listGuestTags() {
