@@ -225,24 +225,31 @@ export function SeatingCanvas({ guests, selectedSeat }: SeatingCanvasProps) {
               ×
             </button>
           </div>
-          <ul class="mt-2 mb-0 list-none p-0 leading-[1.6]">
+          <ul class="mt-2 mb-0 list-none space-y-1 p-0">
             {shownGuests
               .slice()
               .sort((left, right) => (left.seatNumber ?? 99) - (right.seatNumber ?? 99))
-              .map((guest) => (
-                <li class="flex min-w-0 items-center gap-2" key={guest.id}>
-                  <span class="min-w-0 flex-1 truncate" title={guest.name}>
-                    {guest.name}
-                  </span>
-                  {guest.tag ? (
-                    <span
-                      class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-[0.78rem] leading-none font-semibold whitespace-nowrap text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
-                      style={{ backgroundColor: guest.tag.color }}
-                    >
-                      {guest.tag.name}
+              .map((guest, index) => (
+                <li
+                  class={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl px-2.5 py-2 ${
+                    index % 2 === 0 ? 'bg-white' : 'bg-[#f4ecdf]'
+                  }`}
+                  key={guest.id}
+                >
+                  <span class="flex min-w-0 flex-col items-start gap-1">
+                    <span class="max-w-full leading-[1.25] font-medium wrap-break-word text-pretty">
+                      {guest.name}
                     </span>
-                  ) : null}
-                  <span class="ml-auto shrink-0 whitespace-nowrap tabular-nums text-ink-soft">
+                    {guest.tag ? (
+                      <span
+                        class="inline-flex max-w-full rounded-full px-2 py-1 text-[0.75rem] leading-none font-semibold text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)]"
+                        style={{ backgroundColor: guest.tag.color }}
+                      >
+                        <span class="truncate">{guest.tag.name}</span>
+                      </span>
+                    ) : null}
+                  </span>
+                  <span class="shrink-0 whitespace-nowrap tabular-nums text-ink-soft">
                     {guest.seatNumber == null
                       ? 'место не указано'
                       : `${displaySeatNumber(shownTable!, guest.seatNumber)} место`}
