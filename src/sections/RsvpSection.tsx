@@ -159,7 +159,7 @@ export function RsvpSection({ slide }: { slide: SlideMeta }) {
         </div>
 
         <fieldset class="form-field">
-          <legend>Приду на регистрацию *</legend>
+          <legend>Придете ли вы на регистрацию *</legend>
           <div class="choice-row">
             <label>
               <input
